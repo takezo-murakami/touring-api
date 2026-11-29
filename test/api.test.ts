@@ -89,6 +89,41 @@ test('creating a post requires a login and a summary', async () => {
   expect(parseNearby(new URLSearchParams({ lat: '35.0', lng: '139.0', hours: 'all' })).radiusKm).toBeNull();
 });
 
+test('a post can be read by its id without a login', async () => {
+  const result = await handle({
+    method: 'GET',
+    path: '/posts/post-1',
+    query: new URLSearchParams(),
+    body: undefined,
+    user: null,
+  }, {
+    ...unusedStore(),
+    getPost: async (postId) => {
+      expect(postId).toBe('post-1');
+      return { post: samplePost('post-1', 'place-1', 'user'), location: place('place-1', '港の丘', 35, 139, ['景色']) };
+    },
+  });
+
+  expect(result.status).toBe(200);
+  const body = result.body as { post: { id: string; summary: string }; location: { name: string } };
+  expect(body.post.id).toBe('post-1');
+  expect(body.post.summary).toBe('丘から港が見える');
+  expect(body.location.name).toBe('港の丘');
+});
+
+test('an unknown post id is not found', async () => {
+  await expect(handle({
+    method: 'GET',
+    path: '/posts/missing',
+    query: new URLSearchParams(),
+    body: undefined,
+    user: null,
+  }, {
+    ...unusedStore(),
+    getPost: async () => null,
+  })).rejects.toMatchObject({ status: 404 });
+});
+
 test('the same user cannot add a second post to one place', async () => {
   await expect(handle({
     method: 'POST',
@@ -295,6 +330,7 @@ function unusedStore(): AppStore {
     listCandidates: fail,
     postsFor: fail,
     getLocation: fail,
+    getPost: fail,
     listPosts: fail,
     listMyPosts: fail,
     createPost: fail,

@@ -43,6 +43,7 @@ const routes: Route[] = [
   { method: 'GET', pattern: /^\/users\/me\/posts$/, auth: 'required', handle: listMyPosts },
   { method: 'POST', pattern: /^\/photos$/, auth: 'required', handle: createPhotoUpload },
   { method: 'POST', pattern: /^\/posts$/, auth: 'required', handle: createPost },
+  { method: 'GET', pattern: /^\/posts\/([^/]+)$/, auth: 'optional', handle: postDetail },
   { method: 'PATCH', pattern: /^\/posts\/([^/]+)$/, auth: 'required', handle: updatePost },
   { method: 'DELETE', pattern: /^\/posts\/([^/]+)$/, auth: 'required', handle: removePost },
   { method: 'POST', pattern: /^\/rides$/, auth: 'required', handle: createRide },
@@ -97,6 +98,17 @@ async function locationDetail(_request: ApiRequest, store: AppStore, params: str
     throw new HttpError(404, '場所が見つかりません');
   }
   return { status: 200, body: { location: publicLocation(location) } };
+}
+
+async function postDetail(_request: ApiRequest, store: AppStore, params: string[]): Promise<ApiResult> {
+  const found = await store.getPost(params[0]);
+  if (!found) {
+    throw new HttpError(404, '投稿が見つかりません');
+  }
+  return {
+    status: 200,
+    body: { post: await presentPost(found.post), location: publicLocation(found.location) },
+  };
 }
 
 async function locationPosts(_request: ApiRequest, store: AppStore, params: string[]): Promise<ApiResult> {

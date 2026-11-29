@@ -16,6 +16,7 @@ export interface AppStore {
   listCandidates(origin: LatLng, radiusKm: number | null): Promise<LocationItem[]>;
   postsFor(locationIds: string[]): Promise<PostItem[]>;
   getLocation(locationId: string): Promise<LocationItem | null>;
+  getPost(postId: string): Promise<{ post: PostItem; location: LocationItem } | null>;
   listPosts(locationId: string): Promise<PostItem[]>;
   listMyPosts(userId: string): Promise<MyPostEntry[]>;
   createPost(userId: string, input: CreatePostInput): Promise<{ location: LocationItem; post: PostItem }>;

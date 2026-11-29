@@ -70,6 +70,28 @@ class DynamoStore implements AppStore {
     return result.Item ? asLocation(result.Item) : null;
   }
 
+  async getPost(postId: string): Promise<{ post: PostItem; location: LocationItem } | null> {
+    const items: Record<string, unknown>[] = [];
+    let startKey: ScanCommandOutput['LastEvaluatedKey'];
+    do {
+      const result: ScanCommandOutput = await document.send(new ScanCommand({
+        TableName: config.contentTable,
+        FilterExpression: 'postId = :postId AND begins_with(SK, :sk)',
+        ExpressionAttributeValues: { ':postId': postId, ':sk': 'POST#' },
+        ExclusiveStartKey: startKey,
+      }));
+      items.push(...(result.Items ?? []) as Record<string, unknown>[]);
+      startKey = items.length > 0 ? undefined : result.LastEvaluatedKey;
+    } while (startKey);
+    const item = items[0];
+    if (!item) {
+      return null;
+    }
+    const post = asPost(item);
+    const location = await this.getLocation(post.locationId);
+    return location ? { post, location } : null;
+  }
+
   async listPosts(locationId: string): Promise<PostItem[]> {
     const items = await queryAll({
       TableName: config.contentTable,
