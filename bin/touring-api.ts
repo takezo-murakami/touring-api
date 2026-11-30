@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib/core';
 import { TouringApiStack } from '../lib/touring-api-stack';
+import { loadLocalEnv } from '../src/local/env';
+import { instagramSettingsFromEnv } from '../src/instagram-login';
+
+loadLocalEnv();
+if (!instagramSettingsFromEnv()) {
+  throw new Error('Instagram ログインの環境変数が無いため、デプロイするとログインが止まります。.env の META_APP_ID、META_APP_SECRET、META_CONFIG_ID、INSTAGRAM_REDIRECT_URI を確認してください。');
+}
 
 const app = new cdk.App();
 const stage = app.node.tryGetContext('stage') ?? 'dev';
